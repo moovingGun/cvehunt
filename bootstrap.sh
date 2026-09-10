@@ -24,7 +24,7 @@ fi
 
 echo "==> cvehunt 설치: $TARGET"
 mkdir -p "$TARGET/cvehunt"
-for f in START.md RUN.md ORCHESTRATE.md PIPELINE.md VERIFY.md REVIEW.md \
+for f in START.md OPERATOR.md RUN.md ORCHESTRATE.md PIPELINE.md VERIFY.md REVIEW.md \
          LOOP.md S0_PROFILE.md LANGUAGES.md LESSONS.md bootstrap.sh; do
   [ -f "$SRC/$f" ] && cp "$SRC/$f" "$TARGET/cvehunt/$f"
 done
@@ -45,15 +45,28 @@ BASE="$(git symbolic-ref --short HEAD 2>/dev/null || echo main)"
 REPRO="/tmp/${PROJ}-repro"
 
 # 언어 자동 감지 (힌트가 없으면)
+# 매니페스트 존재 순서로 정하면 틀린다 — Python 저장소가 문서 도구용
+# package.json 하나 때문에 node로 잡히는 식. 추적 중인 소스 파일 수로 정한다.
 if [ -z "$LANG_HINT" ]; then
-  if   [ -f go.mod ];              then LANG_HINT=go
-  elif [ -f package.json ];        then LANG_HINT=node
-  elif [ -f Cargo.toml ];          then LANG_HINT=rust
-  elif [ -f composer.json ];       then LANG_HINT=php
-  elif [ -f Gemfile ];             then LANG_HINT=ruby
+  best=""; best_n=0
+  for pair in "go:go" "py:python" "ts:node" "js:node" "rs:rust" \
+              "php:php" "rb:ruby" "java:java" "cs:csharp"; do
+    e="${pair%%:*}"; l="${pair##*:}"
+    n=$(git ls-files "*.${e}" 2>/dev/null | grep -vcE '(^|/)(test|tests|vendor|node_modules|third_party)/' || true)
+    n=${n:-0}
+    if [ "$n" -gt "$best_n" ]; then best_n=$n; best=$l; fi
+  done
+  if [ -n "$best" ] && [ "$best_n" -ge 5 ]; then
+    LANG_HINT="$best"
+    echo "==> 언어 감지: $LANG_HINT (소스 ${best_n}개)"
+  # 소스가 거의 없으면 매니페스트로 fallback
+  elif [ -f pyproject.toml ] || [ -f setup.py ] || [ -f requirements.txt ]; then LANG_HINT=python
+  elif [ -f go.mod ];        then LANG_HINT=go
+  elif [ -f Cargo.toml ];    then LANG_HINT=rust
+  elif [ -f composer.json ]; then LANG_HINT=php
+  elif [ -f Gemfile ];       then LANG_HINT=ruby
+  elif [ -f package.json ];  then LANG_HINT=node
   elif [ -f pom.xml ] || [ -f build.gradle ]; then LANG_HINT=java
-  elif ls ./*.csproj >/dev/null 2>&1; then LANG_HINT=csharp
-  elif [ -f requirements.txt ] || [ -f pyproject.toml ]; then LANG_HINT=python
   else LANG_HINT=unknown
   fi
 fi
@@ -70,7 +83,24 @@ case "$LANG_HINT" in
   *)      EXT="(코디네이터가 LANGUAGES.md 보고 채울 것)" ;;
 esac
 
-cat > "$TARGET/cvehunt/ENV.md" <<EOF
+# 안전검사용 정규식: 점 제거 후 | 로 결합.
+# EXT를 그대로 쓰면 '\.(.go)$' 가 되어 어떤 파일도 매치되지 않는다.
+if [ "$LANG_HINT" = "unknown" ]; then
+  EXT_RE="__없음__"
+else
+  EXT_RE="$(echo "$EXT" | tr -d '.' | tr ' ' '|')"
+fi
+
+# ENV.md는 코디네이터가 START_CMD/STOP_CMD/PORTS를 채워 넣는 파일이다.
+# 재실행이 그걸 지우면 첫 재현 이후 자동 진행이 깨진다.
+ENV_OUT="$TARGET/cvehunt/ENV.md"
+ENV_NOTE=""
+if [ -f "$ENV_OUT" ]; then
+  ENV_OUT="$TARGET/cvehunt/ENV.md.new"
+  ENV_NOTE="기존 ENV.md 보존 — 새로 만든 것은 ENV.md.new. 다르면 직접 병합할 것"
+fi
+
+cat > "$ENV_OUT" <<EOF
 # 이 타겟의 환경
 
 bootstrap.sh가 생성. 값이 틀리면 코디네이터가 확인 후 고친다.
@@ -96,7 +126,7 @@ S5의 파괴적 작업은 전부 \`$REPRO\` 안에서만. 그 밖은 금지.
 안전 검사용. 코디네이터는 매 턴 아래를 확인한다:
 
 \`\`\`bash
-git status --short | grep -E '\\.(${EXT// /|})\$' && echo "규칙 위반 — 정지"
+git status --short | grep -E '\\.(${EXT_RE})\$' && echo "규칙 위반 — 정지"
 \`\`\`
 
 ## 미확정 — 코디네이터가 채울 것
@@ -111,6 +141,7 @@ git status --short | grep -E '\\.(${EXT// /|})\$' && echo "규칙 위반 — 정
 .claude/CLAUDE.md / AGENTS.md 에서 찾는다. S5 전에 확정한다.
 EOF
 
+[ -n "$ENV_NOTE" ] && echo "==> $ENV_NOTE"
 git add cvehunt FINDINGS.md METRICS.md 2>/dev/null || git add cvehunt
 if git diff --cached --quiet; then
   echo "==> 변경 없음 (이미 최신)"

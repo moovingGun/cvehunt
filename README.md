@@ -83,17 +83,46 @@ cvehunt/START.md 를 읽고 그대로 수행해라.
 
 ## 단계
 
+```mermaid
+flowchart TD
+    S0["S0 프로파일링<br/>TARGET.md"]
+    X(["정지 — 밭이 아니다"])
+    S1["S1 탐색<br/>CVE_HUNT.md"]
+    S2["S2 게이트 검증<br/>VERIFY_RESULT.md · G1–G9"]
+    S3["S3 외부 모듈<br/>TRIAGE_EXTERNAL.md"]
+    S4["S4 재현 계획<br/>REPRO_PLAN.md · 부작용 등급"]
+    HM{{"사람 승인"}}
+    S5["S5 재현 실행<br/>REPRO_RESULT.md"]
+    S6["S6 리포트 초안<br/>REPORT_DRAFT.md"]
+    S7["S7 교차 검토<br/>LOOP_STATE.md · 다른 모델이 반증"]
+    SUB{{"제출 — 사람 전용"}}
+
+    S0 -->|"반복 결함 클래스 0건"| X
+    S0 --> S1
+    S1 --> S2
+    S2 -->|"전부 FAIL"| S1
+    S2 -->|"외부 모듈"| S3
+    S2 -->|"PASS · NEEDS_REPRO"| S4
+    S3 --> S4
+    S4 -->|"등급 A · B"| S5
+    S4 -->|"등급 C · 첫 재현"| HM
+    HM --> S5
+    S5 --> S6
+    S6 --> S7
+    S7 -->|"미해결 [F] 있음 · 최대 3라운드"| S6
+    S7 -->|"새 관찰 필요 · NEEDS_REPRO"| S4
+    S7 -->|"미해결 [F] 0건"| SUB
+
+    linkStyle 1,2,4,5,6,7,10,11 stroke:#1F6FEB,stroke-width:2px
+    linkStyle 3,12,13 stroke:#D1242F,stroke-width:2.5px
+    linkStyle 8,9,14 stroke:#BF8700,stroke-width:2.5px
+    linkStyle 0 stroke:#6E7781,stroke-width:2px
 ```
-S0 프로파일링  → TARGET.md       저장소당 한 번. 반복 결함 클래스 0건이면 정지
-S1 탐색        → CVE_HUNT.md
-S2 게이트 검증 → VERIFY_RESULT.md   G1~G9
-S3 외부 모듈   → TRIAGE_EXTERNAL.md
-S4 재현 계획   → REPRO_PLAN.md   부작용 등급 A/B/C. C·첫재현만 ★ 사람
-S5 재현 실행   → REPRO_RESULT.md
-S6 리포트 초안 → REPORT_DRAFT.md
-S7 교차 검토   → LOOP_STATE.md    다른 모델이 반증. 최대 3라운드
-제출           ★ 사람
-```
+
+<sub>■ 파랑 = 진행 · ■ 빨강 = 결과 보고 되돌아감 · ■ 노랑 = 사람 · ■ 회색 = 정지</sub>
+
+**빨간 화살표 세 개가 이 파이프라인의 본체다.** S0은 저장소당 한 번만 돌리고,
+두 번째 발견부터는 S1에서 다시 시작한다.
 
 ## 설계 원칙 세 개
 
@@ -113,6 +142,7 @@ S7 교차 검토   → LOOP_STATE.md    다른 모델이 반증. 최대 3라운�
 | 파일 | 역할 |
 |------|------|
 | `START.md` | 코디네이터 기동. 이 한 줄로 전체가 돈다 |
+| **`OPERATOR.md`** | **운영자용. 루프가 어떻게 도는지, 내가 언제 불려 나오는지** |
 | `RUN.md` | 파이프라인 설계와 절대 규칙 |
 | `ORCHESTRATE.md` | Orca 배선, NEXT 매핑, 워커 계약, 안전 정지 |
 | `S0_PROFILE.md` | 타겟 프로파일링 → TARGET.md |

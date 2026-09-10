@@ -39,30 +39,48 @@
 
 ## 2. 단계 그래프
 
+```mermaid
+flowchart TD
+    S0["S0 프로파일링<br/>TARGET.md"]
+    X(["정지 — 밭이 아니다"])
+    S1["S1 탐색<br/>CVE_HUNT.md"]
+    S2["S2 게이트 검증<br/>VERIFY_RESULT.md · G1–G9"]
+    S3["S3 외부 모듈<br/>TRIAGE_EXTERNAL.md"]
+    S4["S4 재현 계획<br/>REPRO_PLAN.md · 부작용 등급"]
+    HM{{"사람 승인"}}
+    S5["S5 재현 실행<br/>REPRO_RESULT.md"]
+    S6["S6 리포트 초안<br/>REPORT_DRAFT.md"]
+    S7["S7 교차 검토<br/>REVIEW.md · LOOP_STATE.md"]
+    SUB{{"제출 — 사람 전용"}}
+    NX(["다음 발견 → S1<br/>S0은 저장소당 한 번뿐"])
+
+    S0 -->|"반복 결함 클래스 0건"| X
+    S0 --> S1
+    S1 --> S2
+    S2 -->|"전부 FAIL"| S1
+    S2 -->|"NEEDS_HUMAN · 외부 모듈"| S3
+    S2 -->|"PASS · NEEDS_REPRO"| S4
+    S3 --> S4
+    S4 -->|"등급 A · B"| S5
+    S4 -->|"등급 C · 첫 재현"| HM
+    HM --> S5
+    S5 --> S6
+    S6 --> S7
+    S7 -->|"미해결 [F] 있음 · 최대 3라운드"| S6
+    S7 -->|"새 관찰 필요 · NEEDS_REPRO"| S4
+    S7 -->|"미해결 [F] 0건"| SUB
+    SUB --> NX
+
+    linkStyle 1,2,4,5,6,7,10,11 stroke:#1F6FEB,stroke-width:2px
+    linkStyle 3,12,13 stroke:#D1242F,stroke-width:2.5px
+    linkStyle 8,9,14 stroke:#BF8700,stroke-width:2.5px
+    linkStyle 0,15 stroke:#6E7781,stroke-width:2px
 ```
-S0 프로파일링   → TARGET.md          (S0_PROFILE.md 참조)
-   ↓  반복 결함 클래스 0건이면 정지 — 밭이 아니다
-S1 탐색         → CVE_HUNT.md        (PIPELINE.md)
-   ↓
-S2 게이트 검증  → VERIFY_RESULT.md   (VERIFY.md G1~G9)
-   ├ NEEDS_HUMAN(외부 모듈) → S3
-   ├ NEEDS_REPRO(G7 설정)   → S5
-   └ 전부 FAIL              → S1 복귀
-S3 외부 모듈    → TRIAGE_EXTERNAL.md
-   ↓
-S4 재현 계획    → REPRO_PLAN.md      ★ 사람 승인
-   ↓
-S5 재현 실행    → REPRO_RESULT.md    (repro 워크트리)
-   ↓
-S6 리포트 초안  → REPORT_DRAFT.md
-   ↓
-S7 교차 검토    → REVIEW.md / LOOP_STATE.md   (LOOP.md, REVIEW.md)
-   ↓  NEXT: DONE 까지 최대 3라운드
-제출            ★ 사람. 파이프라인은 절대 제출하지 않는다
-   ↓
-다음 발견        → FINDINGS.md 절차로 S1 또는 S2부터 반복
-                   (S0은 저장소당 한 번뿐)
-```
+
+<sub>■ 파랑 = 진행 · ■ 빨강 = 결과 보고 되돌아감 · ■ 노랑 = 사람 · ■ 회색 = 정지·재시작</sub>
+
+절차는 `PIPELINE.md`, 게이트는 `VERIFY.md`, 검토 왕복은 `LOOP.md`·`REVIEW.md`.
+운영자 시점의 설명은 `OPERATOR.md`.
 
 ---
 

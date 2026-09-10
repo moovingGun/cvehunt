@@ -132,6 +132,24 @@ git add STATE.md findings/<FINDING>/ && git commit -m "<stage> result for <FINDI
 | NEEDS_HUMAN (외부 모듈) | S3 | `external` | (비움) |
 | FAIL 전부 | S1 | `hunter` | (비움) |
 
+**S7 교차 검토 중의 매핑** — 위 표는 S2 판정용이다. S7은 왕복이라 따로 있다.
+
+| 방금 끝난 턴 | 결과 | STAGE | NEXT | 비고 |
+|--------------|------|-------|------|------|
+| 검토자 | 미해결 [F] 있음 | S7 | `author` | |
+| 작성자 | 지적 반영 완료 | S7 | `reviewer` | `LOOP_STATE.md`의 `ROUND` +1 |
+| 작성자 | **NEEDS_REPRO 판정** | **S4** | `author` | REPRO_PLAN부터 다시. `ROUND`는 **유지** |
+| 검토자 | 미해결 [F] 0 + NEEDS_REPRO 0 + 새 [F] 0 | S7 | `DONE` | |
+| — | `ROUND` > 3 | S7 | `human` | `BLOCKED_REASON: 3라운드 초과 — 수렴 실패` |
+
+**`STATE.md`와 `LOOP_STATE.md`의 `NEXT`는 항상 같은 값이어야 한다.**
+검토 루프는 `LOOP_STATE.md`에 쓰고 코디네이터는 `STATE.md`를 읽는다.
+워커가 한쪽만 갱신하면 **코디네이터가 나머지를 맞춘다.** 실제로 사이클 2에서
+작성자 턴 뒤 `NEXT: reviewer`를 매번 코디네이터가 채웠다.
+
+NEEDS_REPRO로 S4에 다녀온 뒤 S6→S7로 복귀하면 **같은 라운드가 이어진다.**
+재현하러 갔다 온 것이 새 라운드를 쓰는 것은 아니다.
+
 그다음 `NEXT` 값에 따라:
 - `human` / `DONE` → **정지하고 사용자 호출**
 - 그 외 → 0단계 동기화부터 다음 워커 디스패치 계속
