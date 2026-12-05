@@ -19,6 +19,20 @@ curl은 AI 슬롭 리포트에 시달리다 2026년 버그바운티를 접었다
 
 ---
 
+## 이 파이프라인으로 공개한 취약점
+
+세 건 모두 메인테이너와 조율해 패치가 나온 뒤 공개했다. 역할은 각 권고의 크레딧 기준이다.
+
+| 대상 | 취약점 | 심각도 | 역할 | 패치 | 공개 |
+|------|--------|--------|------|------|------|
+| [daptin](https://github.com/daptin/daptin) (Go) | 경로 탐색 — 실행 권한만으로 root_path 밖 파일 삭제 · [GHSA-ww75-g8rr-cqqv](https://github.com/daptin/daptin/security/advisories/GHSA-ww75-g8rr-cqqv) | High 8.1 | Reporter | 0.13.8 | 2026-09-11 |
+| [FreeScout](https://github.com/freescout-help-desk/freescout) (PHP) | 임시 저장 수명주기 인가 우회 — 기존 대화 이력 삭제 · [GHSA-6ff4-3w2c-mjj8](https://github.com/freescout-help-desk/freescout/security/advisories/GHSA-6ff4-3w2c-mjj8) | High 8.1 | Analyst (팀 공동) | 1.8.241 | 2026-09-26 |
+| [WsgiDAV](https://github.com/mar10/wsgidav) (Python) | Digest 인증 — 가로챈 Authorization 헤더로 다른 리소스 요청 인증 · [GHSA-f5cp-8cfh-8rxx](https://github.com/mar10/wsgidav/security/advisories/GHSA-f5cp-8cfh-8rxx) | High 7.4 | Reporter | 4.4.0 | 2026-10-31 |
+
+CVE는 세 건 모두 아직 부여되지 않았다. 같은 기간 교차 검토에서 기각된 13건은 위 "푸는 문제" 절에 있다.
+
+---
+
 ## 설치
 
 ```bash
@@ -40,15 +54,16 @@ curl은 AI 슬롭 리포트에 시달리다 2026년 버그바운티를 접었다
 ./bootstrap.sh /path/to/target-repo
 ```
 
-**2. 워크트리 두 개를 만든다 — 반드시 설치 이후에**
+**2. 워크트리 두 개를 만든다**
 
 | 이름 | base | 에이전트 |
 |------|------|----------|
 | `coordinator` | bootstrap이 알려준 기본 브랜치 | 작성자 모델 |
 | `review` | 같음 | **검토자 모델 — 작성자와 달라야 한다** |
 
-> **설치 전에 만들면 안 된다.** 워크트리는 만들어진 시점의 커밋에 멈춰 있어서,
-> 그 뒤에 커밋된 `cvehunt/`가 따라가지 않는다. 워커가 문서를 못 읽는다.
+> **워크트리는 `origin/<base>`에서 갈라진다.** bootstrap 커밋은 로컬에만 있으므로
+> 설치 뒤에 만들어도 `cvehunt/`가 따라가지 않는다. 그래서 아래 3번의 시작 명령이
+> `git merge`로 시작한다 — 이걸 빼면 코디네이터가 `START.md`조차 못 읽는다.
 >
 > `review`를 미리 만드는 이유는 모델을 사람이 직접 고르기 위해서다.
 > 나머지(`profile` `hunt` `repro`)는 코디네이터가 필요할 때 만든다.
@@ -56,8 +71,10 @@ curl은 AI 슬롭 리포트에 시달리다 2026년 버그바운티를 접었다
 **3. 코디네이터 세션에 한 줄**
 
 ```
-cvehunt/START.md 를 읽고 그대로 수행해라.
+git merge <base 브랜치> 를 먼저 실행해라. 그다음 cvehunt/START.md 를 읽고 그대로 수행해라.
 ```
+
+`git merge`가 앞에 붙는 이유는 위 경고 참조. 이후의 동기화는 코디네이터가 알아서 한다.
 
 `STATE.md`의 `NEXT`를 따라 `human` 또는 `DONE`이 나올 때까지 스스로 돈다.
 
@@ -151,7 +168,7 @@ flowchart TD
 | `REVIEW.md` | 교차 검토 역할 배정과 조정 규칙 |
 | `LOOP.md` | 작성자⇄검토자 왕복과 종료 조건 |
 | `LANGUAGES.md` | 언어별 의존성·확장자·sink 패턴 |
-| **`LESSONS.md`** | **실전 교훈 15개. 새 저장소 전에 읽어라** |
+| **`LESSONS.md`** | **실전 교훈 19개. 새 저장소 전에 읽어라** |
 | `templates/` | 타겟마다 복사되는 빈 틀 |
 | `bootstrap.sh` | 설치 |
 
@@ -177,6 +194,8 @@ git 동기화로 따라가야 하기 때문이다.
 ```
 
 재실행해도 `ENV.md` · `FINDINGS.md` · `METRICS.md`는 덮어쓰지 않는다.
+`ENV.md`가 이미 있으면 새로 만든 것은 `ENV.md.new`로 따로 쓴다 —
+코디네이터가 채운 `START_CMD` 등이 날아가지 않게 하기 위해서다.
 
 ---
 
