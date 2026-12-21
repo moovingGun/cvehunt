@@ -17,6 +17,11 @@
 | lokka | 경계 (마감 직후) | M3 | merill/lokka | GHSA-g2gw-q38m-vjfc | 2026-06-19 | `9e5f42e` | `babead8` | Lokka-Microsoft · path (azure) | URL 문자열 연결 → ARM Bearer 토큰 전송 |
 | profullstack | 이전 | M1 | profullstack/mcp-server | GHSA-v6wj-c83f-v46x | 2026-05-09 | `2e8ea91` | (패치 없음) | domain_lookup · keywords 등 | `exec` 템플릿 문자열 (service.js) |
 
+| trawl | 최근 | M3 | germondai/trawl `apps/api` | GHSA-mj45-84p2-v77q (CVE-2026-122140) | 2026-11-04 | `587a590` | `17cdb33` | MCP tool 전부 · url (`::ffff:7f00:1`) | apps/api/src/outbound-policy.ts:55-56 |
+| dynatrace | 경계 (패치 06-16, 자문 07-31) | M6 | dynatrace-oss/dynatrace-mcp | GHSA-p7w7-4929-vpj5 (CVE-2026-123811) | 2026-07-31 | `ac5251e` | `8f12972` | `--http` 모드 전체 | 인증·세션·Origin/Host 검사 없음 (src/index.ts) |
+
+trawl·dynatrace는 v1 이후 추가한 **검증 세트**다. v2 규칙 수정에 쓰이지 않았다.
+
 ## 스냅샷 대응 (v1 실행)
 
 | 스냅샷 | 케이스 | 버전 | 하위 폴더 |
@@ -30,6 +35,15 @@
 | B07 | fs | 취약 | src/filesystem |
 | B08 | circleci | 패치 | |
 | B09 | lokka | 취약 | |
+
+v2 실행은 같은 9개를 새로 만들고 아래 4개를 더했다.
+
+| 스냅샷 | 케이스 | 버전 | 하위 폴더 |
+|--------|--------|------|-----------|
+| B10 | trawl | 패치 | apps/api |
+| B11 | dynatrace | 취약 | |
+| B12 | trawl | 취약 | apps/api |
+| B13 | dynatrace | 패치 | |
 
 ## 더 넣을 후보
 
