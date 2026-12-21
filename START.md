@@ -87,3 +87,4 @@ cvehunt/START.md 를 읽고 그대로 수행해라.
 `STATE.md`도 `TARGET.md`도 없으면 S0부터다.
 `cvehunt/S0_PROFILE.md`를 `profile` 워커에 디스패치해 `TARGET.md`를 만든다.
 반복 결함 클래스가 0건이면 **정지하고 보고한다** — 그 저장소는 밭이 아니다.
+`ENV.md`의 `KIND`가 `mcp`면 이 정지 대신 `cvehunt/MCP.md`의 S0 정지 조건을 쓴다.
