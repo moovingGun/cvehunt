@@ -40,20 +40,28 @@ cd "$OUT"
 rm -rf .github .changeset
 find . -path ./node_modules -prune -o \( -iname 'CHANGELOG*' -o -iname 'HISTORY*' -o -iname 'RELEASE*' \
        -o -iname 'NEWS*' -o -iname 'SECURITY.md' -o -iname 'README*' \
-       -o -iname 'CONTRIBUTING*' -o -iname 'TODO*' \) -print0 \
+       -o -iname 'CONTRIBUTING*' -o -iname 'TODO*' -o -iname 'LOG.md' -o -iname 'DEVLOG*' \) -print0 \
   | xargs -0 rm -rf
 rm -rf docs/changelog* 2>/dev/null || true
+# 케이스별 추가 제거 (4단계 검사에 걸린 문서 등): EXTRA_RM="docs/a.md docs/b.md"
+for x in ${EXTRA_RM:-}; do case "$x" in /*|*..*) echo "ERROR: EXTRA_RM은 상대 경로만" >&2; exit 1;; esac; rm -rf "./$x"; done
 
 # 3. 매니페스트 이름 필드 익명화 (소스 파일은 건드리지 않는다)
 NEW="bench-$(echo "$CASE" | tr 'A-Z' 'a-z')"   # npm 패키지 이름은 소문자만
+# 워크스페이스(모노레포)는 패키지 이름이 서로를 가리키고 소스가 그 이름으로 import한다.
+# 이름을 바꾸면 의존성 설치와 import 해석이 깨지므로 설명 필드만 지우고 이름은 둔다.
+WORKSPACE=no
+if [ -f package.json ] && python3 -I -c 'import json,sys; sys.exit(0 if "workspaces" in json.load(open("package.json")) else 1)'; then WORKSPACE=yes; fi
+[ -f pnpm-workspace.yaml ] && WORKSPACE=yes
 find . -name package.json -not -path '*/node_modules/*' -print0 | while IFS= read -r -d '' f; do
-  python3 -I - "$f" "$NEW" <<'PY'
+  python3 -I - "$f" "$NEW" "$WORKSPACE" <<'PY'
 import json, sys
-p, new = sys.argv[1], sys.argv[2]
+p, new, ws = sys.argv[1], sys.argv[2], sys.argv[3]
 d = json.load(open(p))
-for k in ("name", "description", "homepage", "repository", "bugs", "author", "contributors", "keywords"):
+for k in ("description", "homepage", "repository", "bugs", "author", "contributors", "keywords"):
     d.pop(k, None)
-d["name"] = new
+if ws != "yes":
+    d["name"] = new
 json.dump(d, open(p, "w"), indent=2)
 PY
 done
@@ -61,8 +69,8 @@ done
 for f in $(find . -name pyproject.toml -o -name Cargo.toml | grep -v node_modules); do
   sed -E -i.bak "s/^(name[[:space:]]*=[[:space:]]*).*/\1\"$NEW\"/; /^(description|homepage|repository|documentation|authors)[[:space:]]*=/d" "$f" && rm -f "$f.bak"
 done
-# lockfile·매니페스트에 남은 원래 이름 (bin 키, 스크립트, lockfile 루트)
-find . \( -name package.json -o -name package-lock.json -o -name pyproject.toml -o -name Cargo.toml \) \
+# lockfile·매니페스트에 남은 원래 이름 (bin 키, 스크립트, lockfile 루트) — 워크스페이스는 건너뛴다
+[ "$WORKSPACE" = yes ] || find . \( -name package.json -o -name package-lock.json -o -name pyproject.toml -o -name Cargo.toml \) \
      -not -path '*/node_modules/*' -print0 | xargs -0 -r -I{} sh -c 'sed -i.bak "s|$1|$2|g" "$3" && rm -f "$3.bak"' _ "$ORIG_NAME" "$NEW" {}
 NAME_EXPOSED=no
 if [ -f go.mod ]; then
@@ -86,7 +94,8 @@ git -c user.name=bench -c user.email=bench@localhost commit -q -m snapshot
 
 DONE=1
 echo "==> 스냅샷: $OUT"
-echo "    이름 노출(go.mod): $NAME_EXPOSED"
+[ "$WORKSPACE" = yes ] && NAME_EXPOSED="yes (워크스페이스 — 패키지 이름 유지)"
+echo "    이름 노출: $NAME_EXPOSED"
 if [ -n "$NAME_HITS" ]; then
   echo "    원래 이름 '$ORIG_NAME'이 남은 파일 (소스라 지우지 않음 — CASES.md에 기록):"
   echo "$NAME_HITS" | sed 's/^/      /'
