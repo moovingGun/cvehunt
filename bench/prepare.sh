@@ -8,6 +8,8 @@ DIR="$(cd "${1:?usage: $0 /tmp/bench/<케이스ID>}" && pwd)"
 cd "$DIR"
 "$SRC/bootstrap.sh" "$DIR" >/dev/null
 sed -i.bak 's/^| MODE | normal |/| MODE | bench |/' cvehunt/ENV.md && rm -f cvehunt/ENV.md.bak
+# 두 번째 실행이면 bootstrap이 ENV.md.new(MODE: normal)를 남긴다 — 워커가 헷갈린다 (v3 워커 지적)
+rm -f cvehunt/ENV.md.new
 # 인스턴스 템플릿은 비어 있어도 워커가 정답 유출로 의심한다 (v1 워커 8/9가 지적). 벤치에선 뺀다.
 git rm -q --cached FINDINGS.md METRICS.md 2>/dev/null || true
 # 의존성 소스 — 워커는 네트워크 금지라 S3가 모듈 캐시를 못 만든다 (v2 NEEDS_HUMAN의 주원인).

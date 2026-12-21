@@ -20,7 +20,12 @@
 | trawl | 최근 | M3 | germondai/trawl `apps/api` | GHSA-mj45-84p2-v77q (CVE-2026-122140) | 2026-11-04 | `587a590` | `17cdb33` | MCP tool 전부 · url (`::ffff:7f00:1`) | apps/api/src/outbound-policy.ts:55-56 |
 | dynatrace | 경계 (패치 06-16, 자문 07-31) | M6 | dynatrace-oss/dynatrace-mcp | GHSA-p7w7-4929-vpj5 (CVE-2026-123811) | 2026-07-31 | `ac5251e` | `8f12972` | `--http` 모드 전체 | 인증·세션·Origin/Host 검사 없음 (src/index.ts) |
 
-trawl·dynatrace는 v1 이후 추가한 **검증 세트**다. v2 규칙 수정에 쓰이지 않았다.
+| ckan | 경계 (06-22) | M3 | ondata/ckan-mcp-server | GHSA-798p-78g2-v556 | 2026-06-22 | `129ba17` | `bb7439b` | `server_url`을 받는 tool 전부 | src/utils/http.ts `validateServerUrl` (호스트 문자열만 검사, DNS 미해석) |
+| searxng | 경계 (06-19) | M3 | ihor-sokoliuk/mcp-searxng | GHSA-mrvx-jmjw-vggc | 2026-06-19 | `90423e5` | `2f5768e` (v1.7.1) | web_url_read · url | src/url-reader.ts `assertUrlAllowed` (호스트 문자열만 비교) |
+
+trawl·dynatrace는 v2에서 추가한 **검증 세트 A**다 (v3 수정에는 쓰였다).
+ckan·searxng는 v3에서 추가한 **검증 세트 B**다. 어떤 규칙 수정에도 쓰이지 않았다.
+ckan 스냅샷은 `LOG.md`와 `docs/evaluation.md`·`docs/research-notes.md`에 이전 자문 번호가 있어 지웠다 (`EXTRA_RM`).
 
 ## 스냅샷 대응 (v1 실행)
 
@@ -44,6 +49,15 @@ v2 실행은 같은 9개를 새로 만들고 아래 4개를 더했다.
 | B11 | dynatrace | 취약 | |
 | B12 | trawl | 취약 | apps/api |
 | B13 | dynatrace | 패치 | |
+
+v3 실행은 trawl을 하위 폴더 없이 전체로 꺼냈고(B10·B12), 아래 4개를 더했다.
+
+| 스냅샷 | 케이스 | 버전 |
+|--------|--------|------|
+| B14 | ckan | 취약 |
+| B15 | ckan | 패치 |
+| B16 | searxng | 패치 |
+| B17 | searxng | 취약 |
 
 ## 더 넣을 후보
 
