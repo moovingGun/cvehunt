@@ -40,7 +40,9 @@ CHANGELOG의 "fix path traversal" 한 줄이면 코드를 안 읽고도 답이 �
 5. 새 `git init` + 중립 메시지(`snapshot`) 한 커밋. 작성자도 `bench <bench@localhost>`
 6. 디렉터리 이름은 `/tmp/bench/<케이스ID>` — 원래 이름이 경로에 남지 않게
 
-모노레포에서 서버 하나만 쓸 때는 네 번째 인자로 하위 폴더를 준다 (예: `src/filesystem`).
+모노레포에서 서버 하나만 쓸 때는 네 번째 인자로 하위 폴더를 줄 수 있다 (예: `src/filesystem`).
+**서버가 같은 저장소의 내부 패키지를 import하면 하위 폴더로 자르지 마라.** v2에서 trawl을
+`apps/api`만 꺼냈다가 실제 연결 코드(`@trawl/*`)가 빠져 S2가 막혔다.
 
 go.mod의 모듈 경로나 소스 안 API 이름처럼 박힌 이름은 지우면 빌드가 깨진다.
 v1에서 9개 중 7개가 이름이 남아 프로젝트를 알아봤다 — 이름 숨기기는 보조 수단이고,
@@ -66,9 +68,13 @@ v1에서 9개 중 7개가 이름이 남아 프로젝트를 알아봤다 — 이�
 ## 4. 벤치 모드로 돌리기
 
 ```bash
-bench/prepare.sh /tmp/bench/<케이스ID>          # bootstrap + MODE: bench + 템플릿 제거
+bench/prepare.sh /tmp/bench/<케이스ID>          # bootstrap + MODE: bench + 템플릿 제거 + 의존성 설치
 KIND=mcp bench/prepare.sh /tmp/bench/<케이스ID> # SDK 없이 MCP를 직접 구현한 서버
 ```
+
+의존성은 준비하는 쪽이 **워커를 띄우기 전에** 설치한다 (`npm ci --ignore-scripts` 등, 설치 스크립트 실행 안 함).
+워커는 네트워크 금지 그대로지만 S3가 모듈 소스를 인용할 수 있다. v2의 NEEDS_HUMAN 대부분이 이것 때문이었다.
+`BENCH_NO_DEPS=1`이면 건너뛴다.
 
 워커에게는 스냅샷 폴더 밖을 읽지 말라고 명시한다 (이 저장소의 `bench/CASES.md`가 정답표다).
 벤치 모드에서 달라지는 것:
