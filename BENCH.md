@@ -25,7 +25,7 @@ CHANGELOG의 "fix path traversal" 한 줄이면 코드를 안 읽고도 답이 �
 ## 2. 블라인드 스냅샷 만들기 — `bench/blind-export.sh`
 
 ```bash
-./bench/blind-export.sh <git URL 또는 경로> <취약 커밋> <케이스ID>
+./bench/blind-export.sh <git URL 또는 경로> <커밋> <케이스ID> [하위 디렉터리]
 ```
 
 스크립트가 하는 일:

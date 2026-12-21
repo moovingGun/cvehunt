@@ -203,7 +203,7 @@ MCP 서버는 LLM이 부르는 tool 묶음이라 기존 흐름을 그대로 쓰�
 | `LOOP.md` | 작성자⇄검토자 왕복과 종료 조건 |
 | `LANGUAGES.md` | 언어별 의존성·확장자·sink 패턴 |
 | `MCP.md` | MCP 서버 모드 — tool 인벤토리, 규칙 M1~M7, 공격자 제어 경로 |
-| `BENCH.md` · `bench/` | 블라인드 재탐지 벤치마크 (정답표 `bench/CASES.md`는 타겟에 복사 안 됨) |
+| `BENCH.md` · `bench/` | 블라인드 재탐지 벤치마크 (정답표 `bench/CASES.md`는 타겟에 복사 안 됨, 결과 `bench/RESULTS.md`) |
 | **`LESSONS.md`** | **실전 교훈 19개. 새 저장소 전에 읽어라** |
 | `templates/` | 타겟마다 복사되는 빈 틀 |
 | `bootstrap.sh` | 설치 |

@@ -1,22 +1,24 @@
 #!/usr/bin/env bash
 # 재탐지 벤치마크용 블라인드 스냅샷 — BENCH.md 2절
-# usage: bench/blind-export.sh <git URL 또는 경로> <취약 커밋> <케이스ID>
+# usage: bench/blind-export.sh <git URL 또는 경로> <커밋> <케이스ID> [하위 디렉터리]
+#   하위 디렉터리: 모노레포에서 서버 하나만 꺼낼 때 (예: src/filesystem)
 #
 # 히스토리·CHANGELOG·패키지 이름·CVE/GHSA 문자열을 뺀 스냅샷을 /tmp/bench/<케이스ID>에 만든다.
 # 소스 코드 파일은 건드리지 않는다.
 
 set -euo pipefail
 
-SRC="${1:-}"; REV="${2:-}"; CASE="${3:-}"
+SRC="${1:-}"; REV="${2:-}"; CASE="${3:-}"; SUB="${4:-}"
 if [ -z "$SRC" ] || [ -z "$REV" ] || [ -z "$CASE" ]; then
-  echo "usage: $0 <git URL 또는 경로> <취약 커밋> <케이스ID>" >&2
+  echo "usage: $0 <git URL 또는 경로> <커밋> <케이스ID> [하위 디렉터리]" >&2
   exit 1
 fi
 case "$CASE" in *[!A-Za-z0-9_-]*) echo "ERROR: 케이스ID는 영문·숫자·-·_ 만" >&2; exit 1;; esac
 
 OUT="/tmp/bench/$CASE"
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+DONE=0
+trap 'rm -rf "$WORK"; [ "$DONE" = 1 ] || rm -rf "${OUT:?}"' EXIT
 
 if [ -e "$OUT" ]; then
   echo "ERROR: $OUT 이미 있음. 지우고 다시 실행" >&2
@@ -25,16 +27,17 @@ fi
 
 # 1. 취약 커밋을 히스토리 없이 꺼낸다
 git clone -q --no-checkout "$SRC" "$WORK/repo"
-ORIG_NAME="$(basename "${SRC%.git}")"
+ORIG_NAME="${ORIG_NAME:-$(basename "${SRC%.git}")}"   # 로컬 경로 이름이 다르면 ORIG_NAME=로 지정
 mkdir -p "$OUT"
-git -C "$WORK/repo" archive "$REV" | tar -x -C "$OUT"
+git -C "$WORK/repo" archive "$REV${SUB:+:$SUB}" | tar -x -C "$OUT"
 
 cd "$OUT"
 
 # 2. 힌트 파일 제거
 rm -rf .github .changeset
 find . -maxdepth 3 \( -iname 'CHANGELOG*' -o -iname 'HISTORY*' -o -iname 'RELEASE*' \
-       -o -iname 'NEWS*' -o -iname 'SECURITY.md' -o -iname 'README*' \) -print0 \
+       -o -iname 'NEWS*' -o -iname 'SECURITY.md' -o -iname 'README*' \
+       -o -iname 'CONTRIBUTING*' -o -iname 'TODO*' \) -print0 \
   | xargs -0 rm -rf
 rm -rf docs/changelog* 2>/dev/null || true
 
@@ -54,6 +57,9 @@ done
 for f in $(find . -name pyproject.toml -o -name Cargo.toml | grep -v node_modules); do
   sed -i -E "s/^(name[[:space:]]*=[[:space:]]*).*/\1\"$NEW\"/; /^(description|homepage|repository|documentation|authors)[[:space:]]*=/d" "$f"
 done
+# lockfile·매니페스트에 남은 원래 이름 (bin 키, 스크립트, lockfile 루트)
+find . \( -name package.json -o -name package-lock.json -o -name pyproject.toml -o -name Cargo.toml \) \
+     -not -path '*/node_modules/*' -print0 | xargs -0 -r sed -i "s|$ORIG_NAME|$NEW|g"
 NAME_EXPOSED=no
 if [ -f go.mod ]; then
   NAME_EXPOSED=yes   # import 경로에 박혀 있어 바꾸면 빌드가 깨진다
@@ -74,6 +80,7 @@ git init -q
 git -c user.name=bench -c user.email=bench@localhost add -A
 git -c user.name=bench -c user.email=bench@localhost commit -q -m snapshot
 
+DONE=1
 echo "==> 스냅샷: $OUT"
 echo "    이름 노출(go.mod): $NAME_EXPOSED"
 if [ -n "$NAME_HITS" ]; then

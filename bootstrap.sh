@@ -85,15 +85,26 @@ esac
 
 # MCP 서버 감지 — MCP SDK 의존성이 있으면 KIND=mcp (MCP.md가 단계 위에 덧씌워진다)
 # 매니페스트의 의존성 선언만 본다. 소스 grep은 예제·테스트에 걸려 오탐이 난다.
-KIND=app
-if { [ -f package.json ] && grep -qE '"@modelcontextprotocol/sdk"|"fastmcp"' package.json; } \
-   || { [ -f pyproject.toml ] && grep -qE '^[^#]*["'"'"' ](mcp|fastmcp)([<>=~!\[ "'"'"']|$)' pyproject.toml; } \
-   || { [ -f requirements.txt ] && grep -qiE '^(mcp|fastmcp)([<>=~!\[ ]|$)' requirements.txt; } \
-   || { [ -f go.mod ] && grep -qE 'mark3labs/mcp-go|modelcontextprotocol/go-sdk' go.mod; } \
-   || { [ -f Cargo.toml ] && grep -qE '^rmcp[[:space:]]*=' Cargo.toml; }; then
-  KIND=mcp
-  echo "==> MCP 서버 감지 — cvehunt/MCP.md 적용"
+# 매니페스트가 하위 폴더에 있는 저장소(src/mcp/package.json 등)가 있어서 추적 중인 매니페스트 전부를 본다.
+# SDK 없이 MCP를 직접 구현한 서버는 못 잡는다 — 그때는 KIND=mcp ./bootstrap.sh ... 로 지정한다.
+KIND="${KIND:-}"
+if [ -z "$KIND" ]; then
+  KIND=app
+  EXCL='(^|/)(node_modules|vendor|third_party|examples?|tests?|fixtures)/'
+  has() {  # has <파일 glob> <정규식>
+    git ls-files "$1" "**/$1" 2>/dev/null | grep -vE "$EXCL" | while read -r f; do
+      grep -qE "$2" "$f" && echo hit && break
+    done | grep -q hit
+  }
+  if has package.json '"@modelcontextprotocol/sdk"|"fastmcp"' \
+     || has pyproject.toml '^[^#]*["'"'"' ](mcp|fastmcp)([<>=~!\[ "'"'"']|$)' \
+     || has requirements.txt '^(mcp|fastmcp)([<>=~!\[ ]|$)' \
+     || has go.mod 'mark3labs/mcp-go|modelcontextprotocol/go-sdk' \
+     || has Cargo.toml '^rmcp[[:space:]]*='; then
+    KIND=mcp
+  fi
 fi
+[ "$KIND" = mcp ] && echo "==> KIND=mcp — cvehunt/MCP.md 적용"
 
 # 안전검사용 정규식: 점 제거 후 | 로 결합.
 # EXT를 그대로 쓰면 '\.(.go)$' 가 되어 어떤 파일도 매치되지 않는다.
