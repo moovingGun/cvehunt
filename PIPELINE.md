@@ -14,7 +14,9 @@
 ---
 
 ## S1. 탐색  →  CVE_HUNT.md
-규칙과 큐는 CVE_HUNT.md 참조. 큐를 위에서부터 처리.
+큐는 S0의 TARGET.md(sink 인벤토리, MCP면 tool 인벤토리)에서 가져온다.
+규칙은 VERIFY.md의 게이트와 LANGUAGES.md의 sink 패턴 (MCP면 MCP.md의 M1~M7).
+결과는 CVE_HUNT.md에 쓴다. 큐를 위에서부터 처리.
 상태는 CLOSED / SUSPECT / CONFIRMED 로만.
 
 게이트: CONFIRMED 또는 SUSPECT가 1건 이상이면 S2로.
