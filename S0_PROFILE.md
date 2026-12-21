@@ -6,6 +6,7 @@
 > **`ENV.md`의 `KIND`가 `mcp`이면** `cvehunt/MCP.md`의 "S0 변경"을 함께 따른다.
 > 반복 결함 클래스가 0건이어도 정지하지 않고, tool 인벤토리를 TARGET.md에 추가한다.
 > **`MODE`가 `bench`이면** P0-1·P0-2의 원격 조회를 하지 않는다 (정답 유출).
+> `CHANNEL: N/A-bench`로 쓰고 CHANNEL 정지 조건을 적용하지 않는다.
 
 ## 입력
 저장소 경로 하나. 그 외 사전 지식 없음.

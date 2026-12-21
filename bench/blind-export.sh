@@ -15,34 +15,37 @@ if [ -z "$SRC" ] || [ -z "$REV" ] || [ -z "$CASE" ]; then
 fi
 case "$CASE" in *[!A-Za-z0-9_-]*) echo "ERROR: 케이스ID는 영문·숫자·-·_ 만" >&2; exit 1;; esac
 
+umask 077   # 비공개 저장소 스냅샷을 다른 로컬 사용자가 못 읽게
 OUT="/tmp/bench/$CASE"
 WORK="$(mktemp -d)"
 DONE=0
 trap 'rm -rf "$WORK"; [ "$DONE" = 1 ] || rm -rf "${OUT:?}"' EXIT
 
-if [ -e "$OUT" ]; then
+# mkdir(‑p 없이)은 원자적이다 — 같은 케이스ID로 동시에 돌려도 하나만 통과한다
+mkdir -p /tmp/bench
+if ! mkdir "$OUT" 2>/dev/null; then
   echo "ERROR: $OUT 이미 있음. 지우고 다시 실행" >&2
+  DONE=1   # 남의 디렉터리를 지우지 않게
   exit 1
 fi
 
 # 1. 취약 커밋을 히스토리 없이 꺼낸다
 git clone -q --no-checkout "$SRC" "$WORK/repo"
 ORIG_NAME="${ORIG_NAME:-$(basename "${SRC%.git}")}"   # 로컬 경로 이름이 다르면 ORIG_NAME=로 지정
-mkdir -p "$OUT"
 git -C "$WORK/repo" archive "$REV${SUB:+:$SUB}" | tar -x -C "$OUT"
 
 cd "$OUT"
 
 # 2. 힌트 파일 제거
 rm -rf .github .changeset
-find . -maxdepth 3 \( -iname 'CHANGELOG*' -o -iname 'HISTORY*' -o -iname 'RELEASE*' \
+find . -path ./node_modules -prune -o \( -iname 'CHANGELOG*' -o -iname 'HISTORY*' -o -iname 'RELEASE*' \
        -o -iname 'NEWS*' -o -iname 'SECURITY.md' -o -iname 'README*' \
        -o -iname 'CONTRIBUTING*' -o -iname 'TODO*' \) -print0 \
   | xargs -0 rm -rf
 rm -rf docs/changelog* 2>/dev/null || true
 
 # 3. 매니페스트 이름 필드 익명화 (소스 파일은 건드리지 않는다)
-NEW="bench-$CASE"
+NEW="bench-$(echo "$CASE" | tr 'A-Z' 'a-z')"   # npm 패키지 이름은 소문자만
 find . -name package.json -not -path '*/node_modules/*' -print0 | while IFS= read -r -d '' f; do
   python3 -I - "$f" "$NEW" <<'PY'
 import json, sys
@@ -54,12 +57,13 @@ d["name"] = new
 json.dump(d, open(p, "w"), indent=2)
 PY
 done
+# BSD sed(macOS)와 GNU sed 둘 다 되는 형식: -i.bak 후 백업 삭제
 for f in $(find . -name pyproject.toml -o -name Cargo.toml | grep -v node_modules); do
-  sed -i -E "s/^(name[[:space:]]*=[[:space:]]*).*/\1\"$NEW\"/; /^(description|homepage|repository|documentation|authors)[[:space:]]*=/d" "$f"
+  sed -E -i.bak "s/^(name[[:space:]]*=[[:space:]]*).*/\1\"$NEW\"/; /^(description|homepage|repository|documentation|authors)[[:space:]]*=/d" "$f" && rm -f "$f.bak"
 done
 # lockfile·매니페스트에 남은 원래 이름 (bin 키, 스크립트, lockfile 루트)
 find . \( -name package.json -o -name package-lock.json -o -name pyproject.toml -o -name Cargo.toml \) \
-     -not -path '*/node_modules/*' -print0 | xargs -0 -r sed -i "s|$ORIG_NAME|$NEW|g"
+     -not -path '*/node_modules/*' -print0 | xargs -0 -r -I{} sh -c 'sed -i.bak "s|$1|$2|g" "$3" && rm -f "$3.bak"' _ "$ORIG_NAME" "$NEW" {}
 NAME_EXPOSED=no
 if [ -f go.mod ]; then
   NAME_EXPOSED=yes   # import 경로에 박혀 있어 바꾸면 빌드가 깨진다

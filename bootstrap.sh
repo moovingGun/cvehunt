@@ -25,7 +25,7 @@ fi
 echo "==> cvehunt 설치: $TARGET"
 mkdir -p "$TARGET/cvehunt"
 for f in START.md OPERATOR.md RUN.md ORCHESTRATE.md PIPELINE.md VERIFY.md REVIEW.md \
-         LOOP.md S0_PROFILE.md LANGUAGES.md LESSONS.md MCP.md bootstrap.sh; do
+         LOOP.md S0_PROFILE.md LANGUAGES.md LESSONS.md MCP.md BENCH.md bootstrap.sh; do
   [ -f "$SRC/$f" ] && cp "$SRC/$f" "$TARGET/cvehunt/$f"
 done
 chmod +x "$TARGET/cvehunt/bootstrap.sh" 2>/dev/null || true
@@ -97,10 +97,10 @@ if [ -z "$KIND" ]; then
     done | grep -q hit
   }
   if has package.json '"@modelcontextprotocol/sdk"|"fastmcp"' \
-     || has pyproject.toml '^[^#]*["'"'"' ](mcp|fastmcp)([<>=~!\[ "'"'"']|$)' \
+     || has pyproject.toml '^[^#]*["'"'"'](mcp|fastmcp)([<>=~!\[ ;"'"'"']|$)|^[[:space:]]*(mcp|fastmcp)[[:space:]]*=' \
      || has requirements.txt '^(mcp|fastmcp)([<>=~!\[ ]|$)' \
      || has go.mod 'mark3labs/mcp-go|modelcontextprotocol/go-sdk' \
-     || has Cargo.toml '^rmcp[[:space:]]*='; then
+     || has Cargo.toml '^rmcp[[:space:]]*=|^\[(workspace\.)?dependencies\.rmcp\]'; then
     KIND=mcp
   fi
 fi
@@ -121,6 +121,13 @@ ENV_NOTE=""
 if [ -f "$ENV_OUT" ]; then
   ENV_OUT="$TARGET/cvehunt/ENV.md.new"
   ENV_NOTE="기존 ENV.md 보존 — 새로 만든 것은 ENV.md.new. 다르면 직접 병합할 것"
+  # KIND/MODE는 이 버전에서 생긴 키라 옛 ENV.md에 없다. 없으면 기존 파일에 넣는다
+  # (코디네이터가 채운 START_CMD 등은 그대로 둔다). 없으면 MCP 모드가 꺼진 채로 돈다.
+  if ! grep -q '^| KIND |' "$TARGET/cvehunt/ENV.md"; then
+    awk -v kind="$KIND" '{print} /^\| LANG \|/ && !d {print "| KIND | " kind " |"; print "| MODE | normal |"; d=1}' \
+      "$TARGET/cvehunt/ENV.md" > "$TARGET/cvehunt/ENV.md.tmp" && mv "$TARGET/cvehunt/ENV.md.tmp" "$TARGET/cvehunt/ENV.md"
+    ENV_NOTE="$ENV_NOTE (KIND=$KIND, MODE=normal은 기존 ENV.md에 추가함)"
+  fi
 fi
 
 cat > "$ENV_OUT" <<EOF
